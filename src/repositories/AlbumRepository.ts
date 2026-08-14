@@ -17,6 +17,7 @@ import { getCloudApi } from '..'
 
 export default class AlbumRepositoryContract implements AlbumRepository {
   readonly #reviewNoteMinLength = 2500
+  readonly #descriptionNoteMaxLength = 15
   readonly #defaultAlbumSort: Record<string, 1 | -1> = { dateCreated: -1 }
 
   #touchModified<T extends Record<string, unknown>>(fields: T): T & { modified: Date } {
@@ -32,6 +33,10 @@ export default class AlbumRepositoryContract implements AlbumRepository {
 
     if (noteFilter === 'withReviews') {
       return { $expr: { $gt: [noteLength, this.#reviewNoteMinLength] } }
+    }
+
+    if (noteFilter === 'withoutDescription') {
+      return { $expr: { $lt: [noteLength, this.#descriptionNoteMaxLength] } }
     }
 
     return { $expr: { $lte: [noteLength, this.#reviewNoteMinLength] } }
