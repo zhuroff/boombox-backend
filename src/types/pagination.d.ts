@@ -8,7 +8,7 @@ export interface RelatedAlbumsReqFilter {
   value: string
 }
 
-export type AlbumNoteFilter = 'all' | 'withReviews' | 'withoutReviews'
+export type AlbumNoteFilter = 'all' | 'withReviews' | 'withoutReviews' | 'withoutDescription'
 
 export type AlbumVinylFilter = 'all' | 'onVinyl' | 'notOnVinyl'
 
