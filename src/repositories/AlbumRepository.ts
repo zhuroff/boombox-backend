@@ -16,8 +16,6 @@ import { GatheringUpdateProps } from '../types/gathering'
 import { getCloudApi } from '..'
 
 export default class AlbumRepositoryContract implements AlbumRepository {
-  readonly #reviewNoteMinLength = 2500
-  readonly #descriptionNoteMaxLength = 15
   readonly #defaultAlbumSort: Record<string, 1 | -1> = { dateCreated: -1 }
 
   #touchModified<T extends Record<string, unknown>>(fields: T): T & { modified: Date } {
@@ -31,15 +29,15 @@ export default class AlbumRepositoryContract implements AlbumRepository {
 
     const noteLength = { $strLenCP: { $ifNull: ['$note', ''] } }
 
-    if (noteFilter === 'withReviews') {
-      return { $expr: { $gt: [noteLength, this.#reviewNoteMinLength] } }
+    if (noteFilter === 'withNote') {
+      return { $expr: { $gt: [noteLength, 0] } }
     }
 
-    if (noteFilter === 'withoutDescription') {
-      return { $expr: { $lt: [noteLength, this.#descriptionNoteMaxLength] } }
+    if (noteFilter === 'withoutNote') {
+      return { $expr: { $eq: [noteLength, 0] } }
     }
 
-    return { $expr: { $lte: [noteLength, this.#reviewNoteMinLength] } }
+    return {}
   }
 
   #buildVinylFilterQuery(vinylFilter?: AlbumVinylFilter): QueryFilter<AlbumDocument> {

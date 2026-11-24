@@ -16,7 +16,8 @@ const userController = new UserController(userService)
 const router = Router()
 
 router.get('/', authValidator, userController.getRawUsers)
-router.post('/create', authValidator, userController.registration)
+// Registration is closed. The handler stays in the codebase, but this route is not mounted.
+// router.post('/create', authValidator, userController.registration)
 router.post('/login', userController.login)
 router.post('/logout', userController.logout)
 router.get('/refresh', authValidator, userController.refreshToken)
