@@ -161,6 +161,7 @@ export default class AlbumRepositoryContract implements AlbumRepository {
                 title: 1,
                 path: 1,
                 cloudURL: 1,
+                dateCreated: 1,
                 artists: { title: 1 },
                 genre: { title: 1 },
                 period: { title: 1 }
@@ -306,7 +307,8 @@ export default class AlbumRepositoryContract implements AlbumRepository {
       select: {
         title: true,
         path: true,
-        cloudURL: true
+        cloudURL: true,
+        dateCreated: true
       }
     }
 

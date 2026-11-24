@@ -9,6 +9,7 @@ class AlbumItemView extends EntityBasicView {
   genre: EntityBasicView
   period: EntityBasicView
   coverURL?: string
+  dateCreated?: Date
   order?: number
   post?: string
   kind = 'album'
@@ -87,7 +88,7 @@ export default class AlbumViewFactory {
         }
       ).artists ?? (album as { artist?: { _id: Types.ObjectId; title?: string } }).artist
     const artists = Array.isArray(artistRefs) ? artistRefs : artistRefs ? [artistRefs] : []
-    return new AlbumItemView(
+    const view = new AlbumItemView(
       album._id,
       album.title,
       album.cloudURL,
@@ -99,6 +100,12 @@ export default class AlbumViewFactory {
       order,
       post
     )
+
+    if (album.dateCreated) {
+      view.dateCreated = album.dateCreated
+    }
+
+    return view
   }
 
   static createAlbumPageView(album: AlbumDocument, albumCover?: string) {
