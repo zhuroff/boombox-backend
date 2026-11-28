@@ -7,47 +7,109 @@ import {
   CloudFolderContent,
   CLoudQueryPayload
 } from '../types/cloud'
-import { createHash } from 'node:crypto'
+import { PCloudConnection } from '../models/pcloudConnection.model'
 import { HttpClient } from '../utils/http'
+import { pcloudHostname } from '../utils/pcloudOauth'
 import CloudEntityViewFactory from '../views/CloudEntityViewFactory'
+
+type PcloudSession = {
+  accessToken: string
+  apiHostname: string
+}
+
+type PcloudTokenResponse = {
+  result?: number
+  error?: string
+  access_token?: string
+  locationid?: number
+}
+
+let session: PcloudSession | null = null
+
+const rememberSession = (next: PcloudSession) => {
+  session = next
+}
+
+const currentSession = async (): Promise<PcloudSession> => {
+  if (session) {
+    return session
+  }
+
+  const row = await PCloudConnection.findOne()
+  if (!row?.accessToken || !row.apiHostname) {
+    throw new Error('pCloud is not connected')
+  }
+
+  session = { accessToken: row.accessToken, apiHostname: row.apiHostname }
+  return session
+}
 
 export default class PCloudApi implements Cloud {
   #client: HttpClient
-  #domain = process.env['PCLOUD_DOMAIN']
-  #login = process.env['PCLOUD_LOGIN']
-  #password = process.env['PCLOUD_PASSWORD']
-  #digest = ''
-  #sha1 = (str?: string) => {
-    return str ? createHash('sha1').update(str).digest('hex') : ''
-  }
 
   constructor() {
     this.#client = new HttpClient()
   }
 
-  async #getDigest(): Promise<string> {
-    return this.#client
-      .get<{ digest: string }>(`${this.#domain}/getdigest`)
-      .then(({ data }) => data.digest)
-      .catch((error: unknown) => {
-        console.error(error)
-        return ''
-      })
+  authorizeUrl(state: string) {
+    const clientId = process.env['PCLOUD_CLIENT_ID']
+    const redirectUri = process.env['PCLOUD_REDIRECT_URI']
+
+    if (!clientId || !redirectUri) {
+      throw new Error('pCloud OAuth is not configured')
+    }
+
+    const url = new URL('https://my.pcloud.com/oauth2/authorize')
+    url.searchParams.set('client_id', clientId)
+    url.searchParams.set('response_type', 'code')
+    url.searchParams.set('redirect_uri', redirectUri)
+    url.searchParams.set('state', state)
+    return url.toString()
+  }
+
+  async connect(code: string, hostname: string) {
+    const clientId = process.env['PCLOUD_CLIENT_ID']
+    const clientSecret = process.env['PCLOUD_CLIENT_SECRET']
+    const apiHostname = pcloudHostname(hostname)
+
+    if (!clientId || !clientSecret) {
+      throw new Error('pCloud OAuth is not configured')
+    }
+
+    const url = new URL(`https://${apiHostname}/oauth2_token`)
+    url.searchParams.set('client_id', clientId)
+    url.searchParams.set('client_secret', clientSecret)
+    url.searchParams.set('code', code)
+
+    const response = await fetch(url)
+    const raw = (await response.json()) as PcloudTokenResponse
+
+    if (!raw.access_token) {
+      throw new Error(raw.error || 'pCloud OAuth failed')
+    }
+
+    await PCloudConnection.findOneAndUpdate(
+      {},
+      {
+        accessToken: raw.access_token,
+        apiHostname,
+        locationId: typeof raw.locationid === 'number' ? raw.locationid : undefined
+      },
+      { upsert: true }
+    )
+    rememberSession({ accessToken: raw.access_token, apiHostname })
   }
 
   #getFileLink(entity: PCloudFileResponse) {
     return `https://${entity.hosts[0]}${entity.path}`.replace('.mp3', '')
   }
 
-  #qBuilder(path: string, qMethod?: string) {
-    return `
-      ${this.#domain}/
-      ${qMethod || 'listfolder'}?path=
-      ${path}
-      &username=${this.#login}
-      &digest=${this.#digest}
-      &passworddigest=${this.#sha1(this.#password + this.#sha1(this.#login) + this.#digest)}
-    `.replace(/\s{2,}/g, '')
+  async #qBuilder(path: string, qMethod?: string) {
+    const current = await currentSession()
+    const url = new URL(`https://${current.apiHostname}/${qMethod || 'listfolder'}`)
+    url.searchParams.set('access_token', current.accessToken)
+    url.searchParams.set('path', path)
+    return url.toString()
   }
 
   async getFolders(payload: CLoudQueryPayload) {
@@ -57,8 +119,7 @@ export default class PCloudApi implements Cloud {
       throw new Error('"path" is required and should be a string for PCloud API')
     }
 
-    this.#digest = await this.#getDigest()
-    const query = this.#qBuilder(path)
+    const query = await this.#qBuilder(path)
 
     return await this.#client
       .get<PCloudResponse<PCloudEntity> | PCloudResponseError>(query)
@@ -86,8 +147,7 @@ export default class PCloudApi implements Cloud {
       throw new Error('"path" is required and should be a string for PCloud API')
     }
 
-    this.#digest = await this.#getDigest()
-    const query = this.#qBuilder(`/${path}`)
+    const query = await this.#qBuilder(`/${path}`)
 
     return await this.#client.get<PCloudResponse<PCloudEntity> | PCloudResponseError>(query).then(({ url, data }) => {
       if (!url) {
@@ -118,8 +178,7 @@ export default class PCloudApi implements Cloud {
       throw new Error('"fileType" is required and should be a string for PCloud API')
     }
 
-    this.#digest = await this.#getDigest()
-    const query = this.#qBuilder(`/${path}`, 'getfilelink')
+    const query = await this.#qBuilder(`/${path}`, 'getfilelink')
 
     return await this.#client
       .get<PCloudFileResponse | PCloudResponseError>(query)

@@ -18,6 +18,7 @@ import collectionsRoutes from './routes/collections.routes'
 import backupRoutes from './routes/backup.routes'
 import synchronizeRoutes from './routes/sync.routes'
 import streamRoutes from './routes/stream.routes'
+import cloudRoutes from './routes/clouds.routes'
 import PCloudApi from './clouds/cloud.pcloud'
 import YandexCloudApi from './clouds/cloud.yandex'
 import { CloudApi } from './types/cloud'
@@ -35,8 +36,11 @@ const corsConfig = {
 }
 export const rootDir = path.resolve(__dirname, '../')
 
+const pcloud = new PCloudApi()
+
 export const cloudsMap = new Map<string, CloudApi>([
-  ['https://eapi.pcloud.com', new PCloudApi()],
+  ['https://eapi.pcloud.com', pcloud],
+  ['https://api.pcloud.com', pcloud],
   ['https://cloud-api.yandex.net', new YandexCloudApi()]
 ])
 
@@ -73,6 +77,7 @@ app.use('/api/compilations', compilationsRoutes)
 app.use('/api/collections', collectionsRoutes)
 app.use('/api/backup', backupRoutes)
 app.use('/api/sync', synchronizeRoutes)
+app.use('/api/clouds', cloudRoutes)
 app.use('/api/search', searchRoutes)
 app.use('/api', streamRoutes)
 app.use('/uploads', authChecker, express.static(path.join(rootDir, 'uploads')))
