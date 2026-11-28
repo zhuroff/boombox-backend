@@ -24,6 +24,14 @@ type PcloudTokenResponse = {
   locationid?: number
 }
 
+const pcloudPath = (path: string) => {
+  try {
+    return decodeURIComponent(path)
+  } catch {
+    return path
+  }
+}
+
 let session: PcloudSession | null = null
 
 const rememberSession = (next: PcloudSession) => {
@@ -108,7 +116,7 @@ export default class PCloudApi implements Cloud {
     const current = await currentSession()
     const url = new URL(`https://${current.apiHostname}/${qMethod || 'listfolder'}`)
     url.searchParams.set('access_token', current.accessToken)
-    url.searchParams.set('path', path)
+    url.searchParams.set('path', pcloudPath(path))
     return url.toString()
   }
 
