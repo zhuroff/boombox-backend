@@ -19,9 +19,6 @@ import backupRoutes from './routes/backup.routes'
 import synchronizeRoutes from './routes/sync.routes'
 import streamRoutes from './routes/stream.routes'
 import cloudRoutes from './routes/clouds.routes'
-import PCloudApi from './clouds/cloud.pcloud'
-import YandexCloudApi from './clouds/cloud.yandex'
-import { CloudApi } from './types/cloud'
 import { noIndexMiddleware } from './middleware/noindex'
 import { authChecker } from './middleware/auth.checker'
 
@@ -35,16 +32,7 @@ const corsConfig = {
   origin: process.env['NODE_ENV'] === 'development' ? process.env['CLIENT_URL_DEV'] : process.env['CLIENT_URL_PROD']
 }
 export const rootDir = path.resolve(__dirname, '../')
-
-const pcloud = new PCloudApi()
-
-export const cloudsMap = new Map<string, CloudApi>([
-  ['https://eapi.pcloud.com', pcloud],
-  ['https://api.pcloud.com', pcloud],
-  ['https://cloud-api.yandex.net', new YandexCloudApi()]
-])
-
-export const getCloudApi = (url: string) => cloudsMap.get(url) as CloudApi
+export { cloudsMap, getCloudApi } from './clouds/registry'
 
 mongoose
   .connect(process.env['MONGO_URI'] as string)

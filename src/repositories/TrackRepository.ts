@@ -6,7 +6,7 @@ import { AlbumTrack } from '../types/album'
 import { NewTrackPayload, TrackRepository } from '../types/track'
 import { GatheringUpdateProps } from '../types/gathering'
 import { ListRequestConfig } from '../types/pagination'
-import { getCloudApi } from '..'
+import { getCloudApi } from '../clouds/registry'
 import Parser from '../utils/Parser'
 
 export default class TrackRepositoryContract implements TrackRepository {

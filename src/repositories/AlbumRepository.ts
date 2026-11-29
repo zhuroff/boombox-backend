@@ -13,7 +13,7 @@ import { CollectionDocumentAlbum } from '../models/collection.model'
 import { AlbumAttrs, AlbumRepository } from '../types/album'
 import { AlbumNoteFilter, AlbumVinylFilter, ListRequestConfig } from '../types/pagination'
 import { GatheringUpdateProps } from '../types/gathering'
-import { getCloudApi } from '..'
+import { getCloudApi } from '../clouds/registry'
 
 export default class AlbumRepositoryContract implements AlbumRepository {
   readonly #defaultAlbumSort: Record<string, 1 | -1> = { dateCreated: -1 }
@@ -199,7 +199,9 @@ export default class AlbumRepositoryContract implements AlbumRepository {
       {},
       {
         folderName: true,
-        cloudURL: true
+        cloudURL: true,
+        note: true,
+        dateCreated: true
       }
     ).populate({
       path: 'tracks',

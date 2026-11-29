@@ -46,7 +46,7 @@ Shared shape: `title` (unique), `poster`, `avatar`, `albums[]`, `dateCreated`.
 
 ## Cloud sync
 
-**Root path:** `MelodyMap/Collection` (hardcoded in sync/album services).
+**Root path:** `MelodyMap/Collection` (hardcoded in sync/album services). Sync asks each cloud adapter once. `cloudsMap` still has two pCloud origins (`eapi` and `api`) so older album rows resolve, but both keys are the same adapter and must not be listed separately. Albums are matched by `folderName`. A second database row with that folder name is removed. The kept row is the one with a `note`; that is the older original. If several notes exist, the oldest of them stays. A folder that is no longer in the cloud is removed before new folders are created.
 
 **Providers** (`clouds/`):
 
